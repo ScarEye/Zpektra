@@ -133,6 +133,11 @@
               <input id="times-auto" type="checkbox" />
               <span>Auto</span>
             </label>
+            <label id="times-shape-label" class="sens-slider" title="Microphone sensitivity for Auto. 0 ignores the mic. 1 changes the pattern on quiet hits too.">
+              <span>Sensitivity</span>
+              <input id="times-shape" type="range" min="0" max="1" step="0.01" value="1" aria-label="Microphone sensitivity" />
+              <span id="times-shape-val">1.00</span>
+            </label>
           </div>
           <label id="chladni-sensitivity" class="sens-slider hidden">
             <span>Sensitivity</span>

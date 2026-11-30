@@ -7,6 +7,7 @@ const COLOR_KEY = 'zpektra.colors';
 const SENS_KEY = 'zpektra.chladni.sensitivity';
 const TIMES_MULT_KEY = 'zpektra.times.multiplier';
 const TIMES_AUTO_KEY = 'zpektra.times.auto';
+const TIMES_SHAPE_KEY = 'zpektra.times.shape';
 const TIMES_DOTS = 360;
 const TIMES_SLIDER = 1000;
 
@@ -50,6 +51,18 @@ function loadTimesAuto() {
   }
 }
 
+function loadTimesShape() {
+  try {
+    const raw = localStorage.getItem(TIMES_SHAPE_KEY);
+    if (raw == null || raw === '') return 1;
+    const n = Number(raw);
+    if (Number.isFinite(n)) return Math.min(1, Math.max(0, n));
+  } catch {
+    /* ignore */
+  }
+  return 1;
+}
+
 function timesToSlider(m) {
   const clamped = Math.min(TIMES_DOTS, Math.max(1, m));
   const t = Math.log(clamped) / Math.log(TIMES_DOTS);
@@ -72,6 +85,7 @@ export function bindChrome(ctx) {
   let chladniSens = loadSensitivity();
   let timesMult = loadTimesMultiplier();
   let timesAuto = loadTimesAuto();
+  let timesShape = loadTimesShape();
 
   function closeMenus(exceptId) {
     for (const [btnId, panelId] of MENUS) {
@@ -143,6 +157,13 @@ export function bindChrome(ctx) {
       input.disabled = timesAuto;
       input.title = timesAuto ? 'Ignored while Auto is on' : 'Multiplier';
     }
+    const shape = $('times-shape');
+    if (shape) {
+      shape.disabled = !timesAuto;
+      shape.value = String(timesShape);
+    }
+    const shapeVal = $('times-shape-val');
+    if (shapeVal) shapeVal.textContent = timesShape.toFixed(2);
     paintTimesValue(true);
   }
 
@@ -505,6 +526,18 @@ export function bindChrome(ctx) {
     paintTimes();
     ctx.getEngine()?.setTimesAuto(timesAuto);
   });
+  $('times-shape')?.addEventListener('input', (e) => {
+    const n = Number(e.target.value);
+    timesShape = Math.min(1, Math.max(0, Number.isFinite(n) ? n : 1));
+    try {
+      localStorage.setItem(TIMES_SHAPE_KEY, String(timesShape));
+    } catch {
+      /* ignore */
+    }
+    const shapeVal = $('times-shape-val');
+    if (shapeVal) shapeVal.textContent = timesShape.toFixed(2);
+    ctx.getEngine()?.setTimesShapeSensitivity(timesShape);
+  });
 
   $('btn-home')?.addEventListener('click', () => ctx.onHome());
   $('btn-lyrics-toggle')?.addEventListener('click', () => {
@@ -532,6 +565,7 @@ export function bindChrome(ctx) {
       engine.setChladniSensitivity(chladniSens);
       engine.setTimesMultiplier(timesMult);
       engine.setTimesAuto(timesAuto);
+      engine.setTimesShapeSensitivity(timesShape);
       const autoBox = $('times-auto');
       if (autoBox) autoBox.checked = timesAuto;
       paintLyrics();

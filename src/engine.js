@@ -20,6 +20,7 @@ export class Engine {
     this.chladniSensitivity = 1;
     this.timesMultiplier = 2;
     this.timesAuto = false;
+    this.timesShapeSensitivity = 1;
     this.rotationSpeed = 0.4;
     this._last = performance.now();
     this._running = false;
@@ -49,6 +50,7 @@ export class Engine {
     if (typeof vis.setSensitivity === 'function') vis.setSensitivity(this.chladniSensitivity);
     if (typeof vis.setMultiplier === 'function') vis.setMultiplier(this.timesMultiplier);
     if (typeof vis.setAuto === 'function') vis.setAuto(this.timesAuto);
+    if (typeof vis.setShapeSensitivity === 'function') vis.setShapeSensitivity(this.timesShapeSensitivity);
     this.active = vis;
 
     if (vis.interactive) {
@@ -94,6 +96,15 @@ export class Engine {
       this.active.setAuto(this.timesAuto);
     }
     return this.timesAuto;
+  }
+
+  setTimesShapeSensitivity(value) {
+    const n = Number(value);
+    this.timesShapeSensitivity = Math.min(1, Math.max(0, Number.isFinite(n) ? n : 1));
+    if (this.active && typeof this.active.setShapeSensitivity === 'function') {
+      this.active.setShapeSensitivity(this.timesShapeSensitivity);
+    }
+    return this.timesShapeSensitivity;
   }
 
   supportsMeshMode() {

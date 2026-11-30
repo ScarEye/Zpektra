@@ -300,13 +300,15 @@ export class TimesSphere extends Visualizer {
     this.glideDur = 0.5;
     this.ghostAlpha = 0;
     this.scale = 1;
+    this.shapeSensitivity = 1;
     this.time = 0;
     this._arm = true;
+    this._shapeArm = true;
+    this._micFloor = 0;
     this._drawn = NaN;
     this.shocks = [];
     this._shockR = new Float32Array(3);
     this._shockA = new Float32Array(3);
-    this._anchor = new THREE.Vector3();
     this._viewW = window.innerWidth;
     this._viewH = window.innerHeight;
 
@@ -432,6 +434,11 @@ export class TimesSphere extends Visualizer {
     this.multiplier = m;
   }
 
+  setShapeSensitivity(value) {
+    const n = Number(value);
+    this.shapeSensitivity = Math.min(1, Math.max(0, Number.isFinite(n) ? n : 1));
+  }
+
   setAuto(on) {
     const next = !!on;
     if (next === this.auto) return;
@@ -482,7 +489,7 @@ export class TimesSphere extends Visualizer {
     const pulse = Math.max(beat, reactor.kick || 0);
 
     this.time += dt;
-    this._detectBeat(reactor, pulse);
+    this._detectBeat(reactor, pulse, dt);
     this._advanceGlide(dt);
     this._advanceShocks(dt);
 
@@ -534,21 +541,34 @@ export class TimesSphere extends Visualizer {
     super.dispose();
   }
 
-  _detectBeat(reactor, pulse) {
+  _detectBeat(reactor, pulse, dt) {
     if (pulse > 0.58 && this._arm) {
       this._arm = false;
-      this._onBeat(reactor, Math.min(1, pulse));
+      this.shocks.unshift({ r: 0.08, a: Math.min(1, 0.4 + Math.min(1, pulse) * 0.6) });
+      if (this.shocks.length > 3) this.shocks.length = 3;
     } else if (pulse < 0.2) {
       this._arm = true;
     }
-  }
 
-  _onBeat(reactor, strength) {
-    this.shocks.unshift({ r: 0.08, a: Math.min(1, 0.4 + strength * 0.6) });
-    if (this.shocks.length > 3) this.shocks.length = 3;
-    if (!this.auto) return;
-    this._snapshotGhost();
-    this._beginGlide(this._randomTarget(), this._beatDuration(reactor));
+    const sens = Math.min(1, Math.max(0, this.shapeSensitivity));
+    if (!this.auto || sens <= 0) {
+      this._shapeArm = true;
+      this._micFloor = pulse;
+      return;
+    }
+
+    const follow = pulse < this._micFloor ? 4 : 0.8;
+    this._micFloor += (pulse - this._micFloor) * (1 - Math.exp(-dt * follow));
+    const rise = pulse - this._micFloor;
+    const need = 0.62 - sens * 0.52;
+    if (rise >= need && this._shapeArm) {
+      this._shapeArm = false;
+      this._micFloor = pulse;
+      this._snapshotGhost();
+      this._beginGlide(this._randomTarget(), this._beatDuration(reactor));
+    } else if (rise < need * 0.4) {
+      this._shapeArm = true;
+    }
   }
 
   _beatDuration(reactor) {
@@ -626,23 +646,15 @@ export class TimesSphere extends Visualizer {
     const el = this._readout();
     if (!el) return;
     el.classList.toggle('hidden', !on);
+    el.style.left = '';
+    el.style.top = '';
   }
 
   _placeReadout() {
     const el = this._readout();
     if (!el) return;
     const shown = Math.round(this.multiplier * 100) / 100;
-    el.textContent = '×' + shown.toFixed(2);
-    this._anchor.set(0, 0, 0);
-    const dist = this.camera.position.length();
-    this._anchor.project(this.camera);
-    const fov = (this.camera.fov * Math.PI) / 180;
-    const pixelRadius =
-      (RADIUS * this.group.scale.x / Math.max(0.01, dist)) *
-      (this._viewH / (2 * Math.tan(fov / 2)));
-    const cx = (this._anchor.x * 0.5 + 0.5) * this._viewW;
-    const cy = (-this._anchor.y * 0.5 + 0.5) * this._viewH;
-    el.style.left = cx + 'px';
-    el.style.top = cy + pixelRadius + 18 + 'px';
+    const text = '×' + shown.toFixed(2);
+    if (el.textContent !== text) el.textContent = text;
   }
 }

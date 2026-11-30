@@ -132,7 +132,8 @@ body:has(#hud.chrome-hidden) .popover { display: none !important; }
 }
 
 .sens-slider #chladni-sens-val,
-.times-settings #times-mult-val {
+.times-settings #times-mult-val,
+.times-settings #times-shape-val {
   min-width: 2.4em;
   font-family: var(--mono);
   font-size: 11px;
@@ -153,7 +154,8 @@ body:has(#hud.chrome-hidden) .popover { display: none !important; }
   min-width: 4.8em;
 }
 
-.times-settings.is-auto #times-mult-label {
+.times-settings.is-auto #times-mult-label,
+.times-settings:not(.is-auto) #times-shape-label {
   opacity: 0.4;
 }
 
@@ -181,8 +183,10 @@ body:has(#hud.chrome-hidden) .popover { display: none !important; }
 
 .times-readout {
   position: fixed;
+  top: 28px;
+  left: 50%;
   z-index: 16;
-  transform: translate(-50%, 0);
+  transform: translateX(-50%);
   pointer-events: none;
   user-select: none;
   font-family: "Segoe UI", system-ui, sans-serif;
