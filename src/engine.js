@@ -18,6 +18,8 @@ export class Engine {
     this.controls = null;
     this.meshMode = 'wire';
     this.chladniSensitivity = 1;
+    this.timesMultiplier = 2;
+    this.timesAuto = false;
     this.rotationSpeed = 0.4;
     this._last = performance.now();
     this._running = false;
@@ -45,6 +47,8 @@ export class Engine {
     vis.resize(window.innerWidth, window.innerHeight);
     if (typeof vis.setMode === 'function') vis.setMode(this.meshMode);
     if (typeof vis.setSensitivity === 'function') vis.setSensitivity(this.chladniSensitivity);
+    if (typeof vis.setMultiplier === 'function') vis.setMultiplier(this.timesMultiplier);
+    if (typeof vis.setAuto === 'function') vis.setAuto(this.timesAuto);
     this.active = vis;
 
     if (vis.interactive) {
@@ -73,6 +77,23 @@ export class Engine {
       this.active.setSensitivity(this.chladniSensitivity);
     }
     return this.chladniSensitivity;
+  }
+
+  setTimesMultiplier(value) {
+    const n = Number(value);
+    this.timesMultiplier = Math.min(360, Math.max(1, Number.isFinite(n) ? n : 2));
+    if (this.active && typeof this.active.setMultiplier === 'function') {
+      this.active.setMultiplier(this.timesMultiplier);
+    }
+    return this.timesMultiplier;
+  }
+
+  setTimesAuto(on) {
+    this.timesAuto = !!on;
+    if (this.active && typeof this.active.setAuto === 'function') {
+      this.active.setAuto(this.timesAuto);
+    }
+    return this.timesAuto;
   }
 
   supportsMeshMode() {

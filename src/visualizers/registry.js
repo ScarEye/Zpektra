@@ -14,6 +14,7 @@ import { Chladni } from './chladni.js';
 import { ChladniSphere } from './chladnisphere.js';
 import { StarryNight } from './starrynight.js';
 import { Dna } from './dna.js';
+import { TimesCircle } from './timescircle.js';
 
 export const VISUALIZERS = [
   {
@@ -141,6 +142,15 @@ export const VISUALIZERS = [
     blurb: 'Each frequency band drives its own stars — bass swells, treble flickers.',
     lyricsSlot: 'bottom',
     create: (renderer) => new StarryNight(renderer),
+  },
+  {
+    id: 'timescircle',
+    name: 'Times Circle',
+    kind: '2d',
+    tier: 'release',
+    blurb: 'Dots on a circle, each joined to its multiple. ×2 draws a heart. Every other factor draws a new pattern.',
+    lyricsSlot: 'right',
+    create: (renderer) => new TimesCircle(renderer),
   },
   {
     id: 'dna',

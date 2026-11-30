@@ -5,6 +5,10 @@ import { isHex, normHex } from './colors.js';
 const LAST_DEVICE_KEY = 'zpektra.lastInput';
 const COLOR_KEY = 'zpektra.colors';
 const SENS_KEY = 'zpektra.chladni.sensitivity';
+const TIMES_MULT_KEY = 'zpektra.times.multiplier';
+const TIMES_AUTO_KEY = 'zpektra.times.auto';
+const TIMES_DOTS = 360;
+const TIMES_SLIDER = 1000;
 
 const $ = (id) => document.getElementById(id);
 
@@ -26,11 +30,48 @@ function loadSensitivity() {
   return 1;
 }
 
+function loadTimesMultiplier() {
+  try {
+    const raw = localStorage.getItem(TIMES_MULT_KEY);
+    if (raw == null || raw === '') return 2;
+    const n = Number(raw);
+    if (Number.isFinite(n)) return Math.min(TIMES_DOTS, Math.max(1, n));
+  } catch {
+    /* ignore */
+  }
+  return 2;
+}
+
+function loadTimesAuto() {
+  try {
+    return localStorage.getItem(TIMES_AUTO_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function timesToSlider(m) {
+  const clamped = Math.min(TIMES_DOTS, Math.max(1, m));
+  const t = Math.log(clamped) / Math.log(TIMES_DOTS);
+  return String(Math.round(t * TIMES_SLIDER));
+}
+
+function sliderToTimes(s) {
+  const t = Math.min(TIMES_SLIDER, Math.max(0, Number(s))) / TIMES_SLIDER;
+  return Math.min(TIMES_DOTS, Math.max(1, Math.exp(t * Math.log(TIMES_DOTS))));
+}
+
+function formatTimes(m) {
+  return '×' + m.toFixed(2);
+}
+
 export function bindChrome(ctx) {
   const hud = $('hud');
   let lyrics = null;
   let lookBound = false;
   let chladniSens = loadSensitivity();
+  let timesMult = loadTimesMultiplier();
+  let timesAuto = loadTimesAuto();
 
   function closeMenus(exceptId) {
     for (const [btnId, panelId] of MENUS) {
@@ -83,6 +124,28 @@ export function bindChrome(ctx) {
     el.classList.toggle('hidden', !on);
   }
 
+  function paintTimesValue(syncSlider) {
+    const input = $('times-mult');
+    const label = $('times-mult-val');
+    if (syncSlider && input) input.value = timesToSlider(timesMult);
+    if (label) label.textContent = formatTimes(timesMult);
+  }
+
+  function paintTimes() {
+    const engine = ctx.getEngine();
+    const el = $('times-settings');
+    if (!el) return;
+    const on = Boolean(engine?.active && typeof engine.active.setAuto === 'function');
+    el.classList.toggle('hidden', !on);
+    el.classList.toggle('is-auto', timesAuto);
+    const input = $('times-mult');
+    if (input) {
+      input.disabled = timesAuto;
+      input.title = timesAuto ? 'Ignored while Auto is on' : 'Multiplier';
+    }
+    paintTimesValue(true);
+  }
+
   function paintMesh() {
     const engine = ctx.getEngine();
     const btn = $('btn-mesh-mode');
@@ -92,6 +155,7 @@ export function bindChrome(ctx) {
       if (supported) btn.textContent = engine.meshMode === 'dots' ? 'Dots' : 'Grid';
     }
     paintSensitivity();
+    paintTimes();
   }
 
   function setAudioLive(on) {
@@ -409,6 +473,7 @@ export function bindChrome(ctx) {
     paintMesh();
   });
   paintSensValue();
+  paintTimesValue(true);
   $('chladni-sens')?.addEventListener('input', (e) => {
     const n = Number(e.target.value);
     chladniSens = Math.min(1, Math.max(0, Number.isFinite(n) ? n : 1));
@@ -419,6 +484,26 @@ export function bindChrome(ctx) {
     }
     paintSensValue();
     ctx.getEngine()?.setChladniSensitivity(chladniSens);
+  });
+  $('times-mult')?.addEventListener('input', (e) => {
+    timesMult = sliderToTimes(e.target.value);
+    try {
+      localStorage.setItem(TIMES_MULT_KEY, String(timesMult));
+    } catch {
+      /* ignore */
+    }
+    paintTimesValue(false);
+    ctx.getEngine()?.setTimesMultiplier(timesMult);
+  });
+  $('times-auto')?.addEventListener('change', (e) => {
+    timesAuto = e.target.checked;
+    try {
+      localStorage.setItem(TIMES_AUTO_KEY, timesAuto ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+    paintTimes();
+    ctx.getEngine()?.setTimesAuto(timesAuto);
   });
 
   $('btn-home')?.addEventListener('click', () => ctx.onHome());
@@ -445,6 +530,10 @@ export function bindChrome(ctx) {
       bindLook(engine);
       applyPreset();
       engine.setChladniSensitivity(chladniSens);
+      engine.setTimesMultiplier(timesMult);
+      engine.setTimesAuto(timesAuto);
+      const autoBox = $('times-auto');
+      if (autoBox) autoBox.checked = timesAuto;
       paintLyrics();
       paintMesh();
     },
