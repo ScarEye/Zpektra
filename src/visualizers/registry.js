@@ -15,6 +15,7 @@ import { ChladniSphere } from './chladnisphere.js';
 import { StarryNight } from './starrynight.js';
 import { Dna } from './dna.js';
 import { TimesCircle } from './timescircle.js';
+import { TimesSphere } from './timesphere.js';
 
 export const VISUALIZERS = [
   {
@@ -151,6 +152,15 @@ export const VISUALIZERS = [
     blurb: 'Dots on a circle, each joined to its multiple. ×2 draws a heart. Every other factor draws a new pattern.',
     lyricsSlot: 'right',
     create: (renderer) => new TimesCircle(renderer),
+  },
+  {
+    id: 'timessphere',
+    name: 'Times Sphere',
+    kind: '3d',
+    tier: 'release',
+    blurb: 'The same multiples, with the dots on a sphere and the lines cutting through the inside. Drag to orbit.',
+    lyricsSlot: 'bottom',
+    create: (renderer) => new TimesSphere(renderer),
   },
   {
     id: 'dna',
